@@ -1,0 +1,273 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FRIDAY AI Assistant</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #050b18;
+    color: #00eaff;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.container {
+    width: 95%;
+    max-width: 850px;
+    height: 90vh;
+    border: 1px solid #00eaff;
+    border-radius: 20px;
+    box-shadow: 0 0 30px #007bff55;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+header {
+    text-align: center;
+    padding: 15px;
+    border-bottom: 1px solid #00eaff55;
+}
+
+header h1 {
+    font-size: 35px;
+    letter-spacing: 8px;
+    text-shadow: 0 0 15px #00eaff;
+}
+
+.status {
+    color: #00ff88;
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+.reactor {
+    width: 130px;
+    height: 130px;
+    border: 4px solid #00eaff;
+    border-radius: 50%;
+    margin: 20px auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 0 20px #00eaff, inset 0 0 20px #00eaff;
+    animation: pulse 2s infinite;
+}
+
+.reactor span {
+    font-size: 40px;
+}
+
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 0 15px #00eaff; }
+    50% { box-shadow: 0 0 45px #00eaff; }
+}
+
+.chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+    background: #081426;
+    border-radius: 12px;
+}
+
+.message {
+    margin: 12px 0;
+    padding: 12px;
+    border-radius: 10px;
+    line-height: 1.5;
+    max-width: 85%;
+    overflow-wrap: anywhere;
+}
+
+.user {
+    background: #064b70;
+    color: white;
+    margin-left: auto;
+}
+
+.bot {
+    background: #102a3a;
+    border: 1px solid #00eaff55;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    padding: 15px;
+    background: #081426;
+    border: 1px solid #00eaff;
+    border-radius: 10px;
+    color: white;
+    outline: none;
+}
+
+button {
+    padding: 12px 18px;
+    background: #00bcd4;
+    color: #00121b;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:hover {
+    background: #00eaff;
+    box-shadow: 0 0 15px #00eaff;
+}
+
+footer {
+    text-align: center;
+    padding-top: 12px;
+    font-size: 11px;
+    color: #668c9c;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <h1>F.R.I.D.A.Y</h1>
+    <p class="status">● SYSTEM ONLINE</p>
+</header>
+
+<div class="reactor">
+    <span>✦</span>
+</div>
+
+<div class="chat" id="chat">
+    <div class="message bot">
+        Hello Sir. I am FRIDAY. Your personal AI assistant.
+        How can I help you?
+    </div>
+</div>
+
+<div class="controls">
+    <input
+        type="text"
+        id="userInput"
+        placeholder="Ask FRIDAY anything..."
+        onkeydown="if(event.key==='Enter') sendMessage()"
+    >
+    <button onclick="sendMessage()">SEND</button>
+    <button onclick="startVoice()">🎤</button>
+</div>
+
+<footer>
+    FRIDAY AI SYSTEM | STARK TECHNOLOGIES
+</footer>
+
+</div>
+
+<script>
+
+const chat = document.getElementById("chat");
+const input = document.getElementById("userInput");
+
+function addMessage(message, type) {
+    const div = document.createElement("div");
+    div.className = "message " + type;
+    div.textContent = message;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendMessage() {
+
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    addMessage(message, "user");
+    input.value = "";
+
+    addMessage("FRIDAY is thinking...", "bot");
+
+    const thinking = chat.lastElementChild;
+
+    try {
+        const response = await fetch("http://localhost:3000/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ message })
+        });
+
+        if (!response.ok) {
+            throw new Error("AI server unavailable");
+        }
+
+        const data = await response.json();
+        thinking.textContent = data.reply;
+
+        speak(data.reply);
+
+    } catch (error) {
+        thinking.textContent =
+            "Sir, AI connection failed. Please start the FRIDAY backend.";
+    }
+}
+
+function speak(text) {
+
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.rate = 1;
+    speech.pitch = 1;
+    speech.lang = "en-IN";
+
+    speechSynthesis.speak(speech);
+}
+
+function startVoice() {
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        alert("Voice recognition is not supported in this browser.");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = "en-IN";
+    recognition.start();
+
+    recognition.onresult = function(event) {
+        input.value = event.results[0][0].transcript;
+        sendMessage();
+    };
+
+    recognition.onerror = function() {
+        addMessage("Voice recognition failed. Please try again.", "bot");
+    };
+}
+
+</script>
+
+</body>
+</html>
